@@ -1,6 +1,7 @@
 const http = require("http");
 const { URL } = require("url");
 const { fetchVieshowShowtimes } = require("./scripts/vieshow-service");
+const { fetchSkcinemasSchedules } = require("./scripts/skcinemas-service");
 const {
   fetchAmbassadorMovies,
   buildAmbassadorMovieContent,
@@ -52,6 +53,7 @@ const server = http.createServer(async (req, res) => {
       usage: [
         "GET /api/vieshow?codes=TP,QS",
         "GET /api/ambassador?keyword=電影名",
+        "GET /api/skcinemas",
         "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
       ],
     });
@@ -80,6 +82,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlObj.pathname === "/api/skcinemas") {
+    try {
+      const data = await fetchSkcinemasSchedules();
+      sendJson(res, 200, data);
+    } catch (error) {
+      sendJson(res, 500, { message: error.message });
+    }
+    return;
+  }
+
   if (urlObj.pathname === "/api/ambassador/movie-content-url") {
     try {
       const movieId = getQueryValue(urlObj, "movieId");
@@ -97,6 +109,7 @@ const server = http.createServer(async (req, res) => {
     usage: [
       "GET /api/vieshow?codes=TP,QS",
       "GET /api/ambassador?keyword=電影名",
+      "GET /api/skcinemas",
       "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
     ],
   });
