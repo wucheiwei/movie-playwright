@@ -1,0 +1,107 @@
+const http = require("http");
+const { URL } = require("url");
+const { fetchVieshowShowtimes } = require("./scripts/vieshow-service");
+const {
+  fetchAmbassadorMovies,
+  buildAmbassadorMovieContent,
+} = require("./scripts/ambassador-service");
+
+const PORT = Number(process.env.PORT || 3000);
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+  });
+  res.end(JSON.stringify(payload, null, 2));
+}
+
+function getQueryValue(urlObj, key) {
+  const raw = urlObj.searchParams.get(key);
+  if (!raw) return null;
+  const value = raw.trim();
+  return value || null;
+}
+
+function parseCodesFromQuery(urlObj) {
+  const raw = getQueryValue(urlObj, "codes");
+  if (!raw) return null;
+  const list = raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : null;
+}
+
+const server = http.createServer(async (req, res) => {
+  const urlObj = new URL(req.url, `http://${req.headers.host}`);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    });
+    res.end();
+    return;
+  }
+
+  if (req.method !== "GET") {
+    sendJson(res, 405, {
+      message: "Method Not Allowed",
+      usage: [
+        "GET /api/vieshow?codes=TP,QS",
+        "GET /api/ambassador?keyword=電影名",
+        "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
+      ],
+    });
+    return;
+  }
+
+  if (urlObj.pathname === "/api/vieshow") {
+    try {
+      const codes = parseCodesFromQuery(urlObj);
+      const data = await fetchVieshowShowtimes(codes);
+      sendJson(res, 200, data);
+    } catch (error) {
+      sendJson(res, 500, { message: error.message });
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/ambassador") {
+    try {
+      const keyword = getQueryValue(urlObj, "keyword");
+      const data = await fetchAmbassadorMovies({ keyword });
+      sendJson(res, 200, data);
+    } catch (error) {
+      sendJson(res, 500, { message: error.message });
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/ambassador/movie-content-url") {
+    try {
+      const movieId = getQueryValue(urlObj, "movieId");
+      const date = getQueryValue(urlObj, "date");
+      const data = buildAmbassadorMovieContent({ movieId, date });
+      sendJson(res, 200, data);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+    }
+    return;
+  }
+
+  sendJson(res, 404, {
+    message: "Not Found",
+    usage: [
+      "GET /api/vieshow?codes=TP,QS",
+      "GET /api/ambassador?keyword=電影名",
+      "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
+    ],
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Cinema API listening on http://localhost:${PORT}`);
+});
