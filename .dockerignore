@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+Dockerfile*
+.git
+.gitignore
+.DS_Store
+terminals
+agent-transcripts
+*.local
