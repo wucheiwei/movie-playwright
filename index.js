@@ -4,6 +4,7 @@ const { fetchVieshowShowtimes } = require("./scripts/vieshow-service");
 const { fetchSkcinemasSchedules } = require("./scripts/skcinemas-service");
 const { fetchIn89Showtimes } = require("./scripts/in89-service");
 const { fetchCenturyasiaShowtimes } = require("./scripts/centuryasia-service");
+const { fetchMiranewShowtimes } = require("./scripts/miranew-service");
 const {
   fetchAmbassadorMovies,
   buildAmbassadorMovieContent,
@@ -58,6 +59,7 @@ const server = http.createServer(async (req, res) => {
         "GET /api/skcinemas",
         "GET /api/in89",
         "GET /api/centuryasia",
+        "GET /api/miranewcinemas",
         "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
       ],
     });
@@ -116,6 +118,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlObj.pathname === "/api/miranewcinemas") {
+    try {
+      const data = await fetchMiranewShowtimes();
+      sendJson(res, 200, data);
+    } catch (error) {
+      sendJson(res, 500, { message: error.message });
+    }
+    return;
+  }
+
   if (urlObj.pathname === "/api/ambassador/movie-content-url") {
     try {
       const movieId = getQueryValue(urlObj, "movieId");
@@ -136,6 +148,7 @@ const server = http.createServer(async (req, res) => {
       "GET /api/skcinemas",
       "GET /api/in89",
       "GET /api/centuryasia",
+      "GET /api/miranewcinemas",
       "GET /api/ambassador/movie-content-url?movieId=xxx&date=2026/03/30",
     ],
   });
