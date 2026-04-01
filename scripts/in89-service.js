@@ -43,6 +43,15 @@ function getTaipeiNowParts() {
   };
 }
 
+function resolveScheduleDate(dateText = null) {
+  if (!dateText) return null;
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
 function normalizeCinemaName(name) {
   return cleanText(name)
     .toLowerCase()
@@ -167,9 +176,10 @@ function extractSchedulesFromStageJson(stageJson, scheduleDate, listedAt) {
   return schedules;
 }
 
-async function fetchIn89Showtimes() {
+async function fetchIn89Showtimes(date = null) {
   const now = new Date();
   const taipeiNow = getTaipeiNowParts();
+  const scheduleDate = resolveScheduleDate(date) || taipeiNow.date;
   const listedAt = taipeiNow.dateTime || formatDateTime(now);
 
   const [indexTheaters, theaterMetaRows] = await Promise.all([
@@ -201,7 +211,7 @@ async function fetchIn89Showtimes() {
       try {
         const sessionId = await fetchSessionId(theaterApiHost);
         const stageJson = await fetchStagesByDate(theaterApiHost, sessionId);
-        schedules = extractSchedulesFromStageJson(stageJson, taipeiNow.date, listedAt);
+        schedules = extractSchedulesFromStageJson(stageJson, scheduleDate, listedAt);
       } catch {
         schedules = [];
       }
@@ -209,7 +219,7 @@ async function fetchIn89Showtimes() {
 
     corporations.push({
       source: "in89",
-      schedule: taipeiNow.date,
+      schedule: scheduleDate,
       name: displayName,
       address,
       phone,
@@ -225,7 +235,7 @@ async function fetchIn89Showtimes() {
 
   return {
     source: "in89",
-    schedule_date: taipeiNow.date,
+    schedule_date: scheduleDate,
     corporations,
   };
 }

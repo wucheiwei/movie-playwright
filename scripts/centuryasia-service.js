@@ -38,6 +38,15 @@ function getTaipeiNowParts() {
   };
 }
 
+function resolveScheduleDate(dateText = null) {
+  if (!dateText) return null;
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
 function buildCinemaName(theaterItem) {
   const main = cleanText(theaterItem?.Title_Main || "");
   const sub = cleanText(theaterItem?.Title_2nd || "");
@@ -92,9 +101,9 @@ async function getMovieTimes(siteId, movieId, dateText) {
   return json.Data.filter((item) => cleanText(item?.hall));
 }
 
-async function fetchCenturyasiaShowtimes() {
+async function fetchCenturyasiaShowtimes(date = null) {
   const now = getTaipeiNowParts();
-  const scheduleDate = now.date;
+  const scheduleDate = resolveScheduleDate(date) || now.date;
   const listedAt = now.dateTime;
 
   const theaters = await getTheaters();

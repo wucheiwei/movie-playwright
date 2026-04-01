@@ -39,6 +39,19 @@ function formatDateTime(date) {
   return `${ymd} ${hh}:${mm}:${ss}`;
 }
 
+function resolveTargetDate(dateText = null) {
+  if (!dateText) {
+    const now = new Date();
+    return { dateObj: now, scheduleDate: formatDate(now) };
+  }
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  const dateObj = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return { dateObj, scheduleDate: `${m[1]}-${m[2]}-${m[3]}` };
+}
+
 function parseDateEn(dateEn) {
   const match = cleanText(dateEn).match(/^(\d{2})\/(\d{2})/);
   if (!match) return null;
@@ -48,18 +61,16 @@ function parseDateEn(dateEn) {
   };
 }
 
-function isTodayDateEn(dateEn, now) {
+function isTargetDateEn(dateEn, targetDate) {
   const parsed = parseDateEn(dateEn);
   if (!parsed) return false;
-  return parsed.month === now.getMonth() + 1 && parsed.day === now.getDate();
+  return parsed.month === targetDate.getMonth() + 1 && parsed.day === targetDate.getDate();
 }
 
-function buildStartedAt(now, timeText) {
+function buildStartedAt(scheduleDate, timeText) {
   const match = cleanText(timeText).match(/^(\d{2}):(\d{2})$/);
   if (!match) return null;
-  const dt = new Date(now);
-  dt.setHours(Number(match[1]), Number(match[2]), 0, 0);
-  return formatDateTime(dt);
+  return `${scheduleDate} ${match[1]}:${match[2]}:00`;
 }
 
 function simplifyMovieName(name) {
@@ -238,12 +249,11 @@ async function getCinemaMetaMap(apiContext) {
   return codeToMeta;
 }
 
-async function fetchVieshowShowtimes(codes = null) {
+async function fetchVieshowShowtimes(codes = null, date = null) {
   const apiContext = await request.newContext();
   try {
-    const now = new Date();
-    const listedAt = formatDateTime(now);
-    const scheduleDate = formatDate(now);
+    const { dateObj: targetDate, scheduleDate } = resolveTargetDate(date);
+    const listedAt = formatDateTime(new Date());
     const cinemas = await getAllCinemas(apiContext);
     const cinemaMetaMap = await getCinemaMetaMap(apiContext);
     const codeFilter = codes ? new Set(codes) : null;
@@ -264,9 +274,9 @@ async function fetchVieshowShowtimes(codes = null) {
       for (const movie of data.movies) {
         const movieName = simplifyMovieName(movie.movieNameTw);
         for (const showDate of movie.showDates) {
-          if (!isTodayDateEn(showDate.dateEn, now)) continue;
+          if (!isTargetDateEn(showDate.dateEn, targetDate)) continue;
           for (const time of showDate.times) {
-            const startedAt = buildStartedAt(now, time);
+            const startedAt = buildStartedAt(scheduleDate, time);
             if (!startedAt) continue;
             schedules.push({
               listedAt,

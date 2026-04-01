@@ -37,6 +37,15 @@ function parseCodesFromQuery(urlObj) {
   return list.length > 0 ? list : null;
 }
 
+function parseScheduleDateFromQuery(urlObj) {
+  const date = getQueryValue(urlObj, "date");
+  if (!date) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  return date;
+}
+
 const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, `http://${req.headers.host}`);
 
@@ -67,9 +76,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/vieshow") {
+    let date = null;
+    try {
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
     try {
       const codes = parseCodesFromQuery(urlObj);
-      const data = await fetchVieshowShowtimes(codes);
+      const data = await fetchVieshowShowtimes(codes, date);
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });
@@ -78,9 +94,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/ambassador") {
+    let date = null;
+    try {
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
     try {
       const keyword = getQueryValue(urlObj, "keyword");
-      const data = await fetchAmbassadorMovies({ keyword });
+      const data = await fetchAmbassadorMovies({ keyword, date });
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });
@@ -89,8 +112,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/skcinemas") {
+    let date = null;
     try {
-      const data = await fetchSkcinemasSchedules();
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
+    try {
+      const data = await fetchSkcinemasSchedules(date);
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });
@@ -99,8 +129,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/in89") {
+    let date = null;
     try {
-      const data = await fetchIn89Showtimes();
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
+    try {
+      const data = await fetchIn89Showtimes(date);
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });
@@ -109,8 +146,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/centuryasia") {
+    let date = null;
     try {
-      const data = await fetchCenturyasiaShowtimes();
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
+    try {
+      const data = await fetchCenturyasiaShowtimes(date);
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });
@@ -119,8 +163,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlObj.pathname === "/api/miranewcinemas") {
+    let date = null;
     try {
-      const data = await fetchMiranewShowtimes();
+      date = parseScheduleDateFromQuery(urlObj);
+    } catch (error) {
+      sendJson(res, 400, { message: error.message });
+      return;
+    }
+    try {
+      const data = await fetchMiranewShowtimes(date);
       sendJson(res, 200, data);
     } catch (error) {
       sendJson(res, 500, { message: error.message });

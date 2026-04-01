@@ -34,6 +34,19 @@ function formatDateTime(date) {
   return `${ymd} ${hh}:${mm}:${ss}`;
 }
 
+function resolveTargetDate(dateText = null) {
+  if (!dateText) {
+    const now = new Date();
+    return { targetDate: now, scheduleDate: formatDate(now) };
+  }
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  const targetDate = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return { targetDate, scheduleDate: `${m[1]}-${m[2]}-${m[3]}` };
+}
+
 function parseSlashDate(text) {
   const m = cleanText(text).match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
   if (!m) return null;
@@ -229,10 +242,9 @@ async function fetchOfficialAddressMapFromCinemasPage() {
   return { nameMap, indexMap };
 }
 
-async function fetchSkcinemasSchedules() {
-  const now = new Date();
-  const listedAt = formatDateTime(now);
-  const scheduleDate = formatDate(now);
+async function fetchSkcinemasSchedules(date = null) {
+  const { targetDate, scheduleDate } = resolveTargetDate(date);
+  const listedAt = formatDateTime(new Date());
 
   const allData = await skPost(
     API_GET_ALL,
@@ -254,7 +266,7 @@ async function fetchSkcinemasSchedules() {
     films
       .filter((film) => {
         const d = parseSlashDate(film?.OpenDate);
-        return d && d <= now;
+        return d && d <= targetDate;
       })
       .map((film) => cleanText(film?.FilmNameID))
       .filter(Boolean)
@@ -294,7 +306,7 @@ async function fetchSkcinemasSchedules() {
       if (!allowedFilmIds.has(filmId)) continue;
 
       const businessDate = parseSlashDate(sess?.BusinessDate);
-      if (!businessDate || !isSameDate(businessDate, now)) continue;
+      if (!businessDate || !isSameDate(businessDate, targetDate)) continue;
 
       const startedAt = toStartedAt(scheduleDate, sess?.ShowTime);
       if (!startedAt) continue;

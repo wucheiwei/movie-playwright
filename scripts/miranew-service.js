@@ -36,6 +36,15 @@ function getTaipeiNowParts() {
   };
 }
 
+function resolveScheduleDate(dateText = null) {
+  if (!dateText) return null;
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
 function normalizeCinemaName(name) {
   return cleanText(name)
     .toLowerCase()
@@ -118,9 +127,9 @@ function parseMovieListPayload(html) {
   return JSON.parse(normalized);
 }
 
-async function fetchMiranewShowtimes() {
+async function fetchMiranewShowtimes(date = null) {
   const now = getTaipeiNowParts();
-  const scheduleDate = now.date;
+  const scheduleDate = resolveScheduleDate(date) || now.date;
   const listedAt = now.dateTime;
 
   const [contactMap, moviePageRes] = await Promise.all([

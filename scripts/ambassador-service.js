@@ -34,6 +34,21 @@ function formatDateTime(date) {
   return `${day} ${hh}:${mm}:${ss}`;
 }
 
+function resolveScheduleDate(dateText = null) {
+  if (!dateText) {
+    const now = new Date();
+    return { scheduleDate: formatDate(now), listedAt: formatDateTime(now) };
+  }
+  const m = cleanText(dateText).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    throw new Error("date 格式錯誤，請使用 yyyy-mm-dd");
+  }
+  return {
+    scheduleDate: `${m[1]}-${m[2]}-${m[3]}`,
+    listedAt: formatDateTime(new Date()),
+  };
+}
+
 function parseDateInput(dateText) {
   if (!dateText) return formatDateForQuery(new Date());
 
@@ -51,12 +66,11 @@ function buildMovieContentUrl(movieId, dateForQuery) {
   return `${AMBASSADOR_MOVIE_CONTENT}?MID=${encodeURIComponent(movieId)}&DT=${encodeURIComponent(dateForQuery)}`;
 }
 
-function buildStartedAt(now, timeText) {
+function buildStartedAt(scheduleDate, timeText) {
   const match = cleanText(timeText).match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
-  const dt = new Date(now);
-  dt.setHours(Number(match[1]), Number(match[2]), 0, 0);
-  return formatDateTime(dt);
+  const hh = String(Number(match[1])).padStart(2, "0");
+  return `${scheduleDate} ${hh}:${match[2]}:00`;
 }
 
 function extractTheatersFromList(html) {
@@ -87,8 +101,7 @@ function extractTheatersFromList(html) {
   return theaters;
 }
 
-function extractSchedulesFromTheaterPage(html, now, keyword = null) {
-  const listedAt = formatDateTime(now);
+function extractSchedulesFromTheaterPage(html, scheduleDate, listedAt, keyword = null) {
   const boxRegex =
     /<div class=['"]theater-box['"][\s\S]*?(?=<div class=['"]theater-box['"]|<\/section>)/gi;
   const schedules = [];
@@ -105,7 +118,7 @@ function extractSchedulesFromTheaterPage(html, now, keyword = null) {
 
     const timeMatches = [...boxHtml.matchAll(/<li[^>]*>[\s\S]*?<h6>([\s\S]*?)<\/h6>/gi)];
     for (const timeMatch of timeMatches) {
-      const startedAt = buildStartedAt(now, timeMatch[1]);
+      const startedAt = buildStartedAt(scheduleDate, timeMatch[1]);
       if (!startedAt) continue;
       schedules.push({
         listedAt,
@@ -118,7 +131,7 @@ function extractSchedulesFromTheaterPage(html, now, keyword = null) {
   return schedules;
 }
 
-async function fetchAmbassadorMovies({ keyword = null } = {}) {
+async function fetchAmbassadorMovies({ keyword = null, date = null } = {}) {
   const apiContext = await request.newContext();
 
   try {
@@ -127,8 +140,7 @@ async function fetchAmbassadorMovies({ keyword = null } = {}) {
       throw new Error(`取得國賓影城清單失敗: HTTP ${response.status()}`);
     }
 
-    const now = new Date();
-    const scheduleDate = formatDate(now);
+    const { scheduleDate, listedAt } = resolveScheduleDate(date);
     const html = await response.text();
     const theaters = extractTheatersFromList(html);
     const key = keyword ? cleanText(keyword).toLowerCase() : null;
@@ -149,7 +161,12 @@ async function fetchAmbassadorMovies({ keyword = null } = {}) {
       }
 
       const theaterPageHtml = await theaterPageResponse.text();
-      const schedules = extractSchedulesFromTheaterPage(theaterPageHtml, now, key);
+      const schedules = extractSchedulesFromTheaterPage(
+        theaterPageHtml,
+        scheduleDate,
+        listedAt,
+        key
+      );
 
       corporations.push({
         source: "ambassador",
