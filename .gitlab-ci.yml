@@ -19,7 +19,7 @@ build:image:
   before_script:
     - echo $CI_JOB_TOKEN | docker login -u gitlab-ci-token --password-stdin git.adbert.com.tw:4567
   script:
-    - docker build -t $TEST_IMAGE -f Dockerfile.ci .
+    - docker build -t $TEST_IMAGE -f Dockerfile .
     - docker push $TEST_IMAGE
   only:
     - master
