@@ -1,0 +1,43 @@
+stages:
+  - build
+  # - deploy
+
+variables:
+  DOCKER_BUILDKIT: 1
+  DOCKER_API_VERSION: '1.44'
+  TEST_IMAGE: git.adbert.com.tw:4567/$CI_PROJECT_NAMESPACE/${CI_PROJECT_NAME}:$CI_BUILD_REF_NAME
+
+# ----------------------------
+# 打包映像檔 (所有分支皆執行)
+# ----------------------------
+build:image:
+  stage: build
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      alias: docker
+  before_script:
+    - echo $CI_JOB_TOKEN | docker login -u gitlab-ci-token --password-stdin git.adbert.com.tw:4567
+  dependencies:
+    - assets:generate # 12.10 中，若 assets:generate 被跳過，此處會自動忽略而不會報錯
+  script:
+    - docker build -t $TEST_IMAGE -f Dockerfile.ci .
+    - docker push $TEST_IMAGE
+  only:
+    - master
+    - beta
+    - devops
+    - dev
+
+# deploy:
+#   stage: deploy
+#   image: dwdraju/alpine-curl-jq:latest
+#   script:
+#     - echo list job
+#     - curl -s http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME  | jq .
+#     - echo stop job
+#     - curl -X DELETE -H "Content-Type':' application/json" -d '{}' http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME 
+#     - echo run job
+#     - curl --request POST --data-binary @./job.json http://$BETA_NOMAD_SERVER:4646/v1/jobs
+#   only:
+#     - beta
