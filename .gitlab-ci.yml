@@ -27,15 +27,15 @@ build:image:
     - devops
     - dev
 
-# deploy:
-#   stage: deploy
-#   image: dwdraju/alpine-curl-jq:latest
-#   script:
-#     - echo list job
-#     - curl -s http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME  | jq .
-#     - echo stop job
-#     - curl -X DELETE -H "Content-Type':' application/json" -d '{}' http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME 
-#     - echo run job
-#     - curl --request POST --data-binary @./job.json http://$BETA_NOMAD_SERVER:4646/v1/jobs
-#   only:
-#     - beta
+deploy:
+  stage: deploy
+  image: dwdraju/alpine-curl-jq:latest
+  script:
+    - echo list job
+    - curl -s http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME  | jq .
+    - echo stop job
+    - curl -X DELETE -H "Content-Type':' application/json" -d '{}' http://$BETA_NOMAD_SERVER:4646/v1/job/$BETA_NOMAD_SERVICE_NAME 
+    - echo run job
+    - curl --request POST --data-binary @./job.json http://$BETA_NOMAD_SERVER:4646/v1/jobs
+  only:
+    - beta

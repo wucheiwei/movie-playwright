@@ -1,0 +1,153 @@
+{
+  "Job": {
+    "Stop": false,
+    "Region": "global",
+    "Namespace": "default",
+    "ID": "beta-ad-playwright-service",
+    "ParentID": "",
+    "Name": "beta-ad-playwright-service",
+    "Type": "service",
+    "Priority": 100,
+    "AllAtOnce": false,
+    "Datacenters": [
+      "adbert-aws-staging"
+    ],
+    "Constraints": null,
+    "Affinities": null,
+    "Spreads": null,
+    "TaskGroups": [
+      {
+        "Name": "ad-playwright",
+        "Count": 1,
+        "Update": {
+          "Stagger": 30000000000,
+          "MaxParallel": 1,
+          "HealthCheck": "checks",
+          "MinHealthyTime": 10000000000,
+          "HealthyDeadline": 120000000000,
+          "ProgressDeadline": 600000000000,
+          "AutoRevert": true,
+          "AutoPromote": false,
+          "Canary": 1
+        },
+        "Migrate": {
+          "MaxParallel": 1,
+          "HealthCheck": "checks",
+          "MinHealthyTime": 10000000000,
+          "HealthyDeadline": 300000000000
+        },
+        "Constraints": [
+          {
+            "LTarget": "${meta.role}",
+            "RTarget": "staging-server",
+            "Operand": "="
+          }
+        ],
+        "RestartPolicy": {
+          "Attempts": 2,
+          "Interval": 1800000000000,
+          "Delay": 15000000000,
+          "Mode": "fail"
+        },
+        "Tasks": [
+          {
+            "Name": "ad-playwright",
+            "Driver": "docker",
+            "User": "",
+            "Config": {
+              "image": "git.adbert.com.tw:4567/adbertadx/ad-playwright:beta",
+              "network_mode": "weave",
+              "volumes": [
+                "/data/logs/ad-playwright:/var/www/app/storage/logs"
+              ],
+              "force_pull": true,
+              "hostname": "beta-ad-playwright.weave.local"
+            },
+            "Env": null,
+            "Services": [
+              {
+                "Name": "beta-ad-playwright",
+                "PortLabel": "3000",
+                "AddressMode": "driver",
+                "Tags": null,
+                "CanaryTags": null,
+                "Checks": null,
+                "Connect": null,
+                "Meta": null
+              }
+            ],
+            "Vault": null,
+            "Templates": null,
+            "Constraints": null,
+            "Affinities": null,
+            "Resources": {
+              "CPU": 100,
+              "MemoryMB": 100,
+              "DiskMB": 0,
+              "IOPS": 0,
+              "Networks": null,
+              "Devices": null
+            },
+            "DispatchPayload": null,
+            "Meta": null,
+            "KillTimeout": 5000000000,
+            "LogConfig": {
+              "MaxFiles": 10,
+              "MaxFileSizeMB": 10
+            },
+            "Artifacts": null,
+            "Leader": false,
+            "ShutdownDelay": 0,
+            "VolumeMounts": null,
+            "KillSignal": "",
+            "Kind": ""
+          }
+        ],
+        "EphemeralDisk": {
+          "Sticky": false,
+          "SizeMB": 300,
+          "Migrate": false
+        },
+        "Meta": null,
+        "ReschedulePolicy": {
+          "Attempts": 0,
+          "Interval": 0,
+          "Delay": 30000000000,
+          "DelayFunction": "exponential",
+          "MaxDelay": 3600000000000,
+          "Unlimited": true
+        },
+        "Affinities": null,
+        "Spreads": null,
+        "Networks": null,
+        "Services": null,
+        "Volumes": null
+      }
+    ],
+    "Update": {
+      "Stagger": 30000000000,
+      "MaxParallel": 1,
+      "HealthCheck": "",
+      "MinHealthyTime": 0,
+      "HealthyDeadline": 0,
+      "ProgressDeadline": 0,
+      "AutoRevert": false,
+      "AutoPromote": false,
+      "Canary": 0
+    },
+    "Periodic": null,
+    "ParameterizedJob": null,
+    "Dispatched": false,
+    "Payload": null,
+    "Meta": null,
+    "VaultToken": "",
+    "Status": "running",
+    "StatusDescription": "",
+    "Stable": true,
+    "Version": 6,
+    "SubmitTime": 1777348439908792300,
+    "CreateIndex": 3906749,
+    "ModifyIndex": 3936050,
+    "JobModifyIndex": 3936040
+  }
+}
