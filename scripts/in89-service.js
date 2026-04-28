@@ -1,3 +1,5 @@
+const { logScrapeResult } = require("./scrape-log");
+
 const IN89_BASE = "https://www.in89cinemax.com";
 const IN89_INDEX_URL = `${IN89_BASE}/index.aspx?TheaterId=-1`;
 const IN89_THEATER_META_API = `${IN89_BASE}/api/theater.aspx`;
@@ -233,11 +235,13 @@ async function fetchIn89Showtimes(date = null) {
     return an < bn ? -1 : an > bn ? 1 : 0;
   });
 
-  return {
+  const payload = {
     source: "in89",
     schedule_date: scheduleDate,
     corporations,
   };
+  logScrapeResult("in89", payload);
+  return payload;
 }
 
 module.exports = {
