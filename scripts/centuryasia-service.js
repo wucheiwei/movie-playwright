@@ -1,3 +1,5 @@
+const { logScrapeResult } = require("./scrape-log");
+
 const CENTURY_BASE = "https://www.centuryasia.com.tw";
 const API_GET_THEATER = `${CENTURY_BASE}/Movie/GetTheater`;
 const API_GET_BRANCH_INFO = `${CENTURY_BASE}/News/GetBranchsInfo`;
@@ -153,11 +155,13 @@ async function fetchCenturyasiaShowtimes(date = null) {
     });
   }
 
-  return {
+  const payload = {
     source: "centuryasia",
     schedule_date: scheduleDate,
     corporations,
   };
+  logScrapeResult("centuryasia", payload);
+  return payload;
 }
 
 module.exports = {

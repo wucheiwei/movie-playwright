@@ -1,3 +1,5 @@
+const { logScrapeResult } = require("./scrape-log");
+
 const MIRANEW_BASE = "https://www.miranewcinemas.com";
 const HOME_URL = `${MIRANEW_BASE}/`;
 const NOW_SHOWING_URL = `${MIRANEW_BASE}/Movie/Index?type=NowShowing`;
@@ -140,8 +142,10 @@ async function fetchMiranewShowtimes(date = null) {
     throw new Error(`取得美麗新電影列表失敗: HTTP ${moviePageRes.status}`);
   }
   const moviePageHtml = await moviePageRes.text();
-  const payload = parseMovieListPayload(moviePageHtml);
-  const movies = Array.isArray(payload?.Data?.MovieList) ? payload.Data.MovieList : [];
+  const movieListPayload = parseMovieListPayload(moviePageHtml);
+  const movies = Array.isArray(movieListPayload?.Data?.MovieList)
+    ? movieListPayload.Data.MovieList
+    : [];
 
   const cinemaMap = new Map();
 
@@ -199,11 +203,13 @@ async function fetchMiranewShowtimes(date = null) {
     }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-  return {
+  const payload = {
     source: "miranewcinemas",
     schedule_date: scheduleDate,
     corporations,
   };
+  logScrapeResult("miranewcinemas", payload);
+  return payload;
 }
 
 module.exports = {

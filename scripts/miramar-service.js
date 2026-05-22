@@ -1,3 +1,5 @@
+const { logScrapeResult } = require("./scrape-log");
+
 const MIRAMAR_BASE = "https://www.miramarcinemas.tw";
 const MIRAMAR_HOME_URL = `${MIRAMAR_BASE}/Home`;
 const MIRAMAR_TIMETABLE_URL = `${MIRAMAR_BASE}/Timetable/Index?cinema=standard#!`;
@@ -126,7 +128,7 @@ async function fetchMiramarShowtimes({ date = null } = {}) {
   const cinema = parseCinemaInfoFromHome(homeHtml);
   const schedules = parseMovieSections(tableHtml, scheduleDate, listedAt);
 
-  return {
+  const payload = {
     source: "miramarcinemas",
     schedule_date: scheduleDate,
     corporations: [
@@ -140,6 +142,8 @@ async function fetchMiramarShowtimes({ date = null } = {}) {
       },
     ],
   };
+  logScrapeResult("miramarcinemas", payload);
+  return payload;
 }
 
 module.exports = {

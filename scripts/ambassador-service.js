@@ -1,4 +1,5 @@
 const { request } = require("playwright");
+const { logScrapeResult } = require("./scrape-log");
 
 const AMBASSADOR_BASE = "https://www.ambassador.com.tw";
 const AMBASSADOR_THEATER_LIST = `${AMBASSADOR_BASE}/home/TheaterList`;
@@ -178,11 +179,13 @@ async function fetchAmbassadorMovies({ keyword = null, date = null } = {}) {
       });
     }
 
-    return {
+    const payload = {
       source: "ambassador",
       schedule_date: scheduleDate,
       corporations,
     };
+    logScrapeResult("ambassador", payload);
+    return payload;
   } finally {
     await apiContext.dispose();
   }

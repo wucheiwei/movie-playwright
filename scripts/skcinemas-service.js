@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { logScrapeResult } = require("./scrape-log");
 
 const SK_BASE = "https://www.skcinemas.com";
 const API_GET_ALL = `${SK_BASE}/api/VistaDataV2/GetAllForApp`;
@@ -346,11 +347,13 @@ async function fetchSkcinemasSchedules(date = null) {
     });
   }
 
-  return {
+  const payload = {
     source: "skcinemas",
     schedule_date: scheduleDate,
     corporations,
   };
+  logScrapeResult("skcinemas", payload);
+  return payload;
 }
 
 module.exports = {

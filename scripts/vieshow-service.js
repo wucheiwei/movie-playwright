@@ -1,4 +1,5 @@
 const { request } = require("playwright");
+const { logScrapeResult } = require("./scrape-log");
 
 const SHOW_TIMES_PAGE = "https://www.vscinemas.com.tw/ShowTimes/";
 const SHOW_TIMES_API =
@@ -297,11 +298,13 @@ async function fetchVieshowShowtimes(codes = null, date = null) {
       });
     }
 
-    return {
+    const payload = {
       source: "vieshow",
       schedule_date: scheduleDate,
       corporations: results,
     };
+    logScrapeResult("vieshow", payload);
+    return payload;
   } finally {
     await apiContext.dispose();
   }
