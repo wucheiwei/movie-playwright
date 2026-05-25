@@ -1,4 +1,3 @@
-const { request } = require("playwright");
 const { logScrapeResult } = require("./scrape-log");
 
 const AMBASSADOR_BASE = "https://www.ambassador.com.tw";
@@ -133,62 +132,56 @@ function extractSchedulesFromTheaterPage(html, scheduleDate, listedAt, keyword =
 }
 
 async function fetchAmbassadorMovies({ keyword = null, date = null } = {}) {
-  const apiContext = await request.newContext();
+  const response = await fetch(AMBASSADOR_THEATER_LIST);
+  if (!response.ok) {
+    throw new Error(`取得國賓影城清單失敗: HTTP ${response.status}`);
+  }
 
-  try {
-    const response = await apiContext.get(AMBASSADOR_THEATER_LIST);
-    if (!response.ok()) {
-      throw new Error(`取得國賓影城清單失敗: HTTP ${response.status()}`);
-    }
+  const { scheduleDate, listedAt } = resolveScheduleDate(date);
+  const html = await response.text();
+  const theaters = extractTheatersFromList(html);
+  const key = keyword ? cleanText(keyword).toLowerCase() : null;
 
-    const { scheduleDate, listedAt } = resolveScheduleDate(date);
-    const html = await response.text();
-    const theaters = extractTheatersFromList(html);
-    const key = keyword ? cleanText(keyword).toLowerCase() : null;
-
-    const corporations = [];
-    for (const theater of theaters) {
-      const theaterPageResponse = await apiContext.get(theater.url);
-      if (!theaterPageResponse.ok()) {
-        corporations.push({
-          source: "ambassador",
-          schedule: scheduleDate,
-          name: theater.name,
-          address: theater.address,
-          phone: theater.phone,
-          schedules: [],
-        });
-        continue;
-      }
-
-      const theaterPageHtml = await theaterPageResponse.text();
-      const schedules = extractSchedulesFromTheaterPage(
-        theaterPageHtml,
-        scheduleDate,
-        listedAt,
-        key
-      );
-
+  const corporations = [];
+  for (const theater of theaters) {
+    const theaterPageResponse = await fetch(theater.url);
+    if (!theaterPageResponse.ok) {
       corporations.push({
         source: "ambassador",
         schedule: scheduleDate,
         name: theater.name,
         address: theater.address,
         phone: theater.phone,
-        schedules,
+        schedules: [],
       });
+      continue;
     }
 
-    const payload = {
+    const theaterPageHtml = await theaterPageResponse.text();
+    const schedules = extractSchedulesFromTheaterPage(
+      theaterPageHtml,
+      scheduleDate,
+      listedAt,
+      key
+    );
+
+    corporations.push({
       source: "ambassador",
-      schedule_date: scheduleDate,
-      corporations,
-    };
-    logScrapeResult("ambassador", payload);
-    return payload;
-  } finally {
-    await apiContext.dispose();
+      schedule: scheduleDate,
+      name: theater.name,
+      address: theater.address,
+      phone: theater.phone,
+      schedules,
+    });
   }
+
+  const payload = {
+    source: "ambassador",
+    schedule_date: scheduleDate,
+    corporations,
+  };
+  logScrapeResult("ambassador", payload);
+  return payload;
 }
 
 function buildAmbassadorMovieContent({ movieId, date = null }) {
