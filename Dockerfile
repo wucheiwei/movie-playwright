@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright:v1.58.2-noble
+FROM node:24-slim
 
 ENV NODE_ENV=production
 
@@ -9,6 +9,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . .
 
-USER pwuser
+RUN chown -R node:node /app
+USER node
 
 CMD ["node", "index.js"]
