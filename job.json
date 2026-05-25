@@ -81,8 +81,8 @@
             "Constraints": null,
             "Affinities": null,
             "Resources": {
-              "CPU": 100,
-              "MemoryMB": 100,
+              "CPU": 200,
+              "MemoryMB": 256,
               "DiskMB": 0,
               "IOPS": 0,
               "Networks": null,
