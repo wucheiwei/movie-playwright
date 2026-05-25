@@ -1,4 +1,4 @@
-FROM node:24-slim
+FROM node:20-bullseye-slim
 
 ENV NODE_ENV=production
 
