@@ -1,4 +1,3 @@
-const { request } = require("playwright");
 const { logScrapeResult } = require("./scrape-log");
 
 const SHOW_TIMES_PAGE = "https://www.vscinemas.com.tw/ShowTimes/";
@@ -143,23 +142,25 @@ function parseMovieInfo(html) {
   return movies;
 }
 
-async function getAllCinemas(apiContext) {
-  const pageResponse = await apiContext.get(SHOW_TIMES_PAGE);
-  if (!pageResponse.ok()) {
-    throw new Error(`取得戲院清單失敗: HTTP ${pageResponse.status()}`);
+async function getAllCinemas() {
+  const pageResponse = await fetch(SHOW_TIMES_PAGE);
+  if (!pageResponse.ok) {
+    throw new Error(`取得戲院清單失敗: HTTP ${pageResponse.status}`);
   }
 
   const html = await pageResponse.text();
   return extractCinemaList(html);
 }
 
-async function getCinemaMovies(apiContext, cinema) {
-  const response = await apiContext.post(SHOW_TIMES_API, {
-    form: { CinemaCode: cinema.code },
+async function getCinemaMovies(cinema) {
+  const response = await fetch(SHOW_TIMES_API, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ CinemaCode: cinema.code }).toString(),
   });
 
-  if (!response.ok()) {
-    throw new Error(`取得 ${cinema.code} 場次失敗: HTTP ${response.status()}`);
+  if (!response.ok) {
+    throw new Error(`取得 ${cinema.code} 場次失敗: HTTP ${response.status}`);
   }
 
   const html = await response.text();
@@ -173,19 +174,19 @@ async function getCinemaMovies(apiContext, cinema) {
   };
 }
 
-async function getCinemaMetaMap(apiContext) {
+async function getCinemaMetaMap() {
   const [cinemaDictResponse, ...theaterPageResponses] = await Promise.all([
-    apiContext.get(CINEMA_DICT_API),
-    ...THEATER_INDEX_PAGES.map((url) => apiContext.get(url)),
+    fetch(CINEMA_DICT_API),
+    ...THEATER_INDEX_PAGES.map((url) => fetch(url)),
   ]);
 
-  if (!cinemaDictResponse.ok()) {
-    throw new Error(`取得戲院字典失敗: HTTP ${cinemaDictResponse.status()}`);
+  if (!cinemaDictResponse.ok) {
+    throw new Error(`取得戲院字典失敗: HTTP ${cinemaDictResponse.status}`);
   }
 
   for (const pageResponse of theaterPageResponses) {
-    if (!pageResponse.ok()) {
-      throw new Error(`取得影城頁面失敗: HTTP ${pageResponse.status()}`);
+    if (!pageResponse.ok) {
+      throw new Error(`取得影城頁面失敗: HTTP ${pageResponse.status}`);
     }
   }
 
@@ -251,63 +252,58 @@ async function getCinemaMetaMap(apiContext) {
 }
 
 async function fetchVieshowShowtimes(codes = null, date = null) {
-  const apiContext = await request.newContext();
-  try {
-    const { dateObj: targetDate, scheduleDate } = resolveTargetDate(date);
-    const listedAt = formatDateTime(new Date());
-    const cinemas = await getAllCinemas(apiContext);
-    const cinemaMetaMap = await getCinemaMetaMap(apiContext);
-    const codeFilter = codes ? new Set(codes) : null;
-    const targetCinemas = codeFilter
-      ? cinemas.filter((cinema) => codeFilter.has(cinema.code))
-      : cinemas;
+  const { dateObj: targetDate, scheduleDate } = resolveTargetDate(date);
+  const listedAt = formatDateTime(new Date());
+  const cinemas = await getAllCinemas();
+  const cinemaMetaMap = await getCinemaMetaMap();
+  const codeFilter = codes ? new Set(codes) : null;
+  const targetCinemas = codeFilter
+    ? cinemas.filter((cinema) => codeFilter.has(cinema.code))
+    : cinemas;
 
-    if (targetCinemas.length === 0) {
-      throw new Error("沒有符合條件的戲院代碼");
-    }
+  if (targetCinemas.length === 0) {
+    throw new Error("沒有符合條件的戲院代碼");
+  }
 
-    const results = [];
-    for (const cinema of targetCinemas) {
-      const data = await getCinemaMovies(apiContext, cinema);
-      const meta = cinemaMetaMap.get(cinema.code);
+  const results = [];
+  for (const cinema of targetCinemas) {
+    const data = await getCinemaMovies(cinema);
+    const meta = cinemaMetaMap.get(cinema.code);
 
-      const schedules = [];
-      for (const movie of data.movies) {
-        const movieName = simplifyMovieName(movie.movieNameTw);
-        for (const showDate of movie.showDates) {
-          if (!isTargetDateEn(showDate.dateEn, targetDate)) continue;
-          for (const time of showDate.times) {
-            const startedAt = buildStartedAt(scheduleDate, time);
-            if (!startedAt) continue;
-            schedules.push({
-              listedAt,
-              startedAt,
-              movie_name: movieName,
-            });
-          }
+    const schedules = [];
+    for (const movie of data.movies) {
+      const movieName = simplifyMovieName(movie.movieNameTw);
+      for (const showDate of movie.showDates) {
+        if (!isTargetDateEn(showDate.dateEn, targetDate)) continue;
+        for (const time of showDate.times) {
+          const startedAt = buildStartedAt(scheduleDate, time);
+          if (!startedAt) continue;
+          schedules.push({
+            listedAt,
+            startedAt,
+            movie_name: movieName,
+          });
         }
       }
-
-      results.push({
-        source: "vieshow",
-        schedule: scheduleDate,
-        name: cinema.name,
-        address: meta?.cinemaAddress || null,
-        phone: meta?.cinemaPhone || null,
-        schedules,
-      });
     }
 
-    const payload = {
+    results.push({
       source: "vieshow",
-      schedule_date: scheduleDate,
-      corporations: results,
-    };
-    logScrapeResult("vieshow", payload);
-    return payload;
-  } finally {
-    await apiContext.dispose();
+      schedule: scheduleDate,
+      name: cinema.name,
+      address: meta?.cinemaAddress || null,
+      phone: meta?.cinemaPhone || null,
+      schedules,
+    });
   }
+
+  const payload = {
+    source: "vieshow",
+    schedule_date: scheduleDate,
+    corporations: results,
+  };
+  logScrapeResult("vieshow", payload);
+  return payload;
 }
 
 module.exports = {
