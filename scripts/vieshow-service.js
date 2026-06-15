@@ -9,6 +9,45 @@ const THEATER_INDEX_PAGES = [
   "https://www.vscinemas.com.tw/theater/index2.aspx",
 ];
 
+const SITE_ORIGIN = "https://www.vscinemas.com.tw";
+
+// 帶上像真瀏覽器的 header，避免被 vieshow 反爬以「缺 header」為由回 403。
+const BROWSER_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  Accept:
+    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
+  Referer: `${SITE_ORIGIN}/`,
+};
+
+// 在 BROWSER_HEADERS 之上疊加（或覆寫）額外 header，供個別請求使用。
+function buildHeaders(extra = {}) {
+  return { ...BROWSER_HEADERS, ...extra };
+}
+
+// vieshow 會封鎖機房（如 AWS）出口 IP 而回 403。設定 VIESHOW_PROXY（例如
+// http://user:pass@host:port）即可讓所有請求改走 proxy 繞過被 ban 的 IP；
+// 未設定時回傳 undefined，fetch 維持原本的直連行為。
+let cachedDispatcher;
+let dispatcherResolved = false;
+function getDispatcher() {
+  if (dispatcherResolved) return cachedDispatcher;
+  dispatcherResolved = true;
+  const proxyUrl = (process.env.VIESHOW_PROXY || "").trim();
+  if (proxyUrl) {
+    const { ProxyAgent } = require("undici");
+    cachedDispatcher = new ProxyAgent(proxyUrl);
+  }
+  return cachedDispatcher;
+}
+
+// 包一層 fetch：自動帶上 proxy dispatcher（若有設定）。
+function vsFetch(url, options = {}) {
+  const dispatcher = getDispatcher();
+  return dispatcher ? fetch(url, { ...options, dispatcher }) : fetch(url, options);
+}
+
 function cleanText(text) {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -143,7 +182,9 @@ function parseMovieInfo(html) {
 }
 
 async function getAllCinemas() {
-  const pageResponse = await fetch(SHOW_TIMES_PAGE);
+  const pageResponse = await vsFetch(SHOW_TIMES_PAGE, {
+    headers: buildHeaders(),
+  });
   if (!pageResponse.ok) {
     throw new Error(`取得戲院清單失敗: HTTP ${pageResponse.status}`);
   }
@@ -153,9 +194,14 @@ async function getAllCinemas() {
 }
 
 async function getCinemaMovies(cinema) {
-  const response = await fetch(SHOW_TIMES_API, {
+  const response = await vsFetch(SHOW_TIMES_API, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    headers: buildHeaders({
+      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      "X-Requested-With": "XMLHttpRequest",
+      Origin: SITE_ORIGIN,
+      Referer: SHOW_TIMES_PAGE,
+    }),
     body: new URLSearchParams({ CinemaCode: cinema.code }).toString(),
   });
 
@@ -176,8 +222,10 @@ async function getCinemaMovies(cinema) {
 
 async function getCinemaMetaMap() {
   const [cinemaDictResponse, ...theaterPageResponses] = await Promise.all([
-    fetch(CINEMA_DICT_API),
-    ...THEATER_INDEX_PAGES.map((url) => fetch(url)),
+    vsFetch(CINEMA_DICT_API, {
+      headers: buildHeaders({ "X-Requested-With": "XMLHttpRequest" }),
+    }),
+    ...THEATER_INDEX_PAGES.map((url) => vsFetch(url, { headers: buildHeaders() })),
   ]);
 
   if (!cinemaDictResponse.ok) {
