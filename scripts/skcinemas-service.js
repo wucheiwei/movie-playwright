@@ -1,5 +1,7 @@
 const crypto = require("crypto");
 const { logScrapeResult } = require("./scrape-log");
+// 共用 proxy fetch：skcinemas 同樣會封鎖機房（AWS）IP，走 SCRAPER_PROXY 繞過。
+const { proxyFetch } = require("./proxy-fetch");
 
 const SK_BASE = "https://www.skcinemas.com";
 const API_GET_ALL = `${SK_BASE}/api/VistaDataV2/GetAllForApp`;
@@ -128,7 +130,7 @@ async function skPost(url, body) {
     const timestamp = Date.now();
     const token = buildSkToken(timestamp, did, customerId, mobile);
 
-    const response = await fetch(url, {
+    const response = await proxyFetch(url, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -142,7 +144,7 @@ async function skPost(url, body) {
 
     if (!response.ok) {
       if (attempt === maxAttempts) {
-        throw new Error(`SK API 連線失敗: HTTP ${response.status()}`);
+        throw new Error(`SK API 連線失敗: HTTP ${response.status}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 120 * attempt));
       continue;
@@ -172,7 +174,7 @@ function toStartedAt(scheduleDate, showTime) {
 }
 
 async function fetchOfficialAddressMapFromCinemasPage() {
-  const response = await fetch(CINEMAS_CONTENT_PAGE, {
+  const response = await proxyFetch(CINEMAS_CONTENT_PAGE, {
     headers: { Referer: CINEMAS_PAGE },
   });
   if (!response.ok) {

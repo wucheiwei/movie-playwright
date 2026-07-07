@@ -1,4 +1,6 @@
 const { logScrapeResult } = require("./scrape-log");
+// 共用 proxy fetch：讀 SCRAPER_PROXY（fallback VIESHOW_PROXY），繞過被封鎖的機房 IP。
+const { proxyFetch: vsFetch } = require("./proxy-fetch");
 
 const SHOW_TIMES_PAGE = "https://www.vscinemas.com.tw/ShowTimes/";
 const SHOW_TIMES_API =
@@ -24,28 +26,6 @@ const BROWSER_HEADERS = {
 // 在 BROWSER_HEADERS 之上疊加（或覆寫）額外 header，供個別請求使用。
 function buildHeaders(extra = {}) {
   return { ...BROWSER_HEADERS, ...extra };
-}
-
-// vieshow 會封鎖機房（如 AWS）出口 IP 而回 403。設定 VIESHOW_PROXY（例如
-// http://user:pass@host:port）即可讓所有請求改走 proxy 繞過被 ban 的 IP；
-// 未設定時回傳 undefined，fetch 維持原本的直連行為。
-let cachedDispatcher;
-let dispatcherResolved = false;
-function getDispatcher() {
-  if (dispatcherResolved) return cachedDispatcher;
-  dispatcherResolved = true;
-  const proxyUrl = (process.env.VIESHOW_PROXY || "").trim();
-  if (proxyUrl) {
-    const { ProxyAgent } = require("undici");
-    cachedDispatcher = new ProxyAgent(proxyUrl);
-  }
-  return cachedDispatcher;
-}
-
-// 包一層 fetch：自動帶上 proxy dispatcher（若有設定）。
-function vsFetch(url, options = {}) {
-  const dispatcher = getDispatcher();
-  return dispatcher ? fetch(url, { ...options, dispatcher }) : fetch(url, options);
 }
 
 function cleanText(text) {
